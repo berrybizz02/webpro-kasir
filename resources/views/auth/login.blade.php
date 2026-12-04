@@ -3,14 +3,16 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login - Kasir UMKM</title>
+    <title>Login - Gegares</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>body { background: #1f2937; }</style>
 </head>
 <body class="d-flex align-items-center justify-content-center min-vh-100">
 <div class="card shadow" style="width: 380px;">
     <div class="card-body p-4">
-        <h4 class="text-center mb-1">Kasir UMKM</h4>
+        <div class="text-center mb-4">
+            <img src="{{ asset('images/gegares-logo.svg') }}" alt="Gegares" style="width: 220px; max-width: 100%; height: auto;">
+        </div>
         <p class="text-center text-muted mb-4">Silakan login</p>
 
         @if (session('error'))

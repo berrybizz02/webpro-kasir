@@ -18,4 +18,9 @@ class Transaksi extends Model
     {
         return $this->hasMany(DetailTransaksi::class);
     }
+
+    public function riwayatWa()
+    {
+        return $this->hasMany(RiwayatWa::class)->latest();
+    }
 }

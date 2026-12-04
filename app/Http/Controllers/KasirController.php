@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\DetailTransaksi;
 use App\Models\Produk;
+use App\Models\StockMovement;
 use App\Models\Transaksi;
+use App\Services\InvoiceService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,11 +32,14 @@ class KasirController extends Controller
             'items.*.produk_id' => 'required|exists:produk,id',
             'items.*.qty' => 'required|integer|min:1',
             'bayar' => 'required|numeric|min:0',
+            'nama_pelanggan' => 'nullable|string|max:100',
+            'no_hp' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
         ]);
 
         $transaksi = DB::transaction(function () use ($data) {
             $total = 0;
             $baris = [];
+            $pergerakanStok = [];
 
             foreach ($data['items'] as $item) {
                 $produk = Produk::lockForUpdate()->find($item['produk_id']);
@@ -52,10 +58,17 @@ class KasirController extends Controller
                     'nama_produk' => $produk->nama_produk,
                     'qty' => $item['qty'],
                     'harga' => $produk->harga_jual,
+                    'harga_beli' => $produk->harga_beli, // snapshot modal untuk laporan laba rugi
                     'subtotal' => $subtotal,
                 ];
 
+                $stokSebelum = $produk->stok;
                 $produk->decrement('stok', $item['qty']);
+                $pergerakanStok[] = [
+                    'produk' => $produk,
+                    'qty' => $item['qty'],
+                    'stok_sebelum' => $stokSebelum,
+                ];
             }
 
             if ($data['bayar'] < $total) {
@@ -65,10 +78,26 @@ class KasirController extends Controller
             $transaksi = Transaksi::create([
                 'kode_transaksi' => 'TRX' . now()->format('YmdHis') . random_int(10, 99),
                 'user_id' => auth()->id(),
+                'nama_pelanggan' => $data['nama_pelanggan'] ?? null,
+                'no_hp' => $data['no_hp'] ?? null,
                 'total' => $total,
                 'bayar' => $data['bayar'],
                 'kembalian' => $data['bayar'] - $total,
             ]);
+
+            foreach ($pergerakanStok as $pergerakan) {
+                StockMovement::record(
+                    $pergerakan['produk'],
+                    'keluar',
+                    $pergerakan['qty'],
+                    $pergerakan['stok_sebelum'],
+                    $pergerakan['stok_sebelum'] - $pergerakan['qty'],
+                    'penjualan',
+                    'Penjualan ' . $transaksi->kode_transaksi,
+                    $transaksi->id,
+                    auth()->id()
+                );
+            }
 
             foreach ($baris as $b) {
                 DetailTransaksi::create($b + ['transaksi_id' => $transaksi->id]);
@@ -77,12 +106,35 @@ class KasirController extends Controller
             return $transaksi;
         });
 
+        // Invoice & WhatsApp dijalankan SETELAH transaksi tersimpan. Jika gagal (mis. paket PDF
+        // belum terpasang atau API WA error), penjualan tetap sah dan tidak dibatalkan.
+        $invoiceUrl = null;
+        $waStatus = null;
+        $waLink = null;
+
+        try {
+            app(InvoiceService::class)->generate($transaksi);
+            $invoiceUrl = route('kasir.invoice', $transaksi->id);
+
+            $kirimOtomatis = config('whatsapp.auto_kirim') || config('whatsapp.driver') !== 'fonnte';
+            if ($transaksi->no_hp && $kirimOtomatis) {
+                $log = app(WhatsAppService::class)->kirimInvoice($transaksi, $transaksi->no_hp, auth()->id());
+                $waStatus = $log->status;
+                $waLink = $log->status === 'manual' ? $log->respons : null;
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return response()->json([
             'message' => 'Transaksi berhasil',
             'id' => $transaksi->id,
             'kode' => $transaksi->kode_transaksi,
             'kembalian' => $transaksi->kembalian,
             'struk_url' => route('kasir.struk', $transaksi->id),
+            'invoice_url' => $invoiceUrl,
+            'wa_status' => $waStatus,
+            'wa_link' => $waLink,
         ]);
     }
 

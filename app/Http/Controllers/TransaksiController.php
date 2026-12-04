@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\TransaksiExport;
 use App\Models\Produk;
+use App\Models\StockMovement;
 use App\Models\Transaksi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Backend (admin): lihat riwayat, detail, hapus (stok dikembalikan), dan laporan.
@@ -36,7 +39,20 @@ class TransaksiController extends Controller
 
             // kembalikan stok
             foreach ($transaksi->detail as $d) {
-                Produk::where('id', $d->produk_id)->increment('stok', $d->qty);
+                $produk = Produk::lockForUpdate()->findOrFail($d->produk_id);
+                $stokSebelum = $produk->stok;
+                $produk->increment('stok', $d->qty);
+                StockMovement::record(
+                    $produk,
+                    'masuk',
+                    $d->qty,
+                    $stokSebelum,
+                    $stokSebelum + $d->qty,
+                    'pembatalan',
+                    'Pengembalian stok untuk transaksi '.$transaksi->kode_transaksi,
+                    $transaksi->id,
+                    auth()->id()
+                );
             }
 
             $transaksi->delete(); // detail ikut terhapus (cascade)
@@ -72,6 +88,9 @@ class TransaksiController extends Controller
     public function exportLaporan(Request $request)
     {
         [$tanggalAwal, $tanggalAkhir] = $this->validasiPeriode($request);
+        $protectText = static function (string $value): string {
+            return preg_match('/^[\s]*[=+\-@]/u', $value) ? "'".$value : $value;
+        };
 
         $transaksi = Transaksi::with(['user', 'detail'])
             ->whereDate('created_at', '>=', $tanggalAwal)
@@ -86,61 +105,35 @@ class TransaksiController extends Controller
                 'subtotal' => $detail->sum('subtotal'),
             ])
             ->sortBy('nama_produk')
-            ->values();
-        $totalOmzet = $transaksi->sum('total');
-        $filename = "laporan-transaksi-{$tanggalAwal}-{$tanggalAkhir}.csv";
+            ->values()
+            ->map(fn ($produk, $index) => [
+                $index + 1,
+                $protectText($produk['nama_produk']),
+                $produk['qty'],
+                (float) $produk['subtotal'],
+            ])
+            ->all();
+        $daftarTransaksi = $transaksi->values()
+            ->map(fn ($row, $index) => [
+                $index + 1,
+                $protectText($row->kode_transaksi),
+                $row->created_at->format('Y-m-d H:i:s'),
+                $protectText($row->user->nama),
+                (float) $row->total,
+            ])
+            ->all();
 
-        return response()->streamDownload(function () use ($transaksi, $rincianProduk, $totalOmzet, $tanggalAwal, $tanggalAkhir) {
-            $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBFsep=;\r\n");
-
-            $writeRow = function (array $row) use ($output) {
-                $safeRow = array_map(function ($value) {
-                    if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)) {
-                        return "'".$value;
-                    }
-
-                    return $value;
-                }, $row);
-
-                fputcsv($output, $safeRow, ';', '"', '\\');
-            };
-
-            $writeRow(['LAPORAN TRANSAKSI']);
-            $writeRow(['Periode', $tanggalAwal.' s/d '.$tanggalAkhir]);
-            $writeRow([]);
-            $writeRow(['RINGKASAN']);
-            $writeRow(['Jumlah transaksi', $transaksi->count()]);
-            $writeRow(['Total omzet (Rp)', (int) $totalOmzet]);
-            $writeRow([]);
-            $writeRow(['DATA TRANSAKSI']);
-            $writeRow(['No', 'Kode transaksi', 'Tanggal', 'Kasir', 'Total (Rp)']);
-
-            foreach ($transaksi as $index => $row) {
-                $writeRow([
-                    $index + 1,
-                    $row->kode_transaksi,
-                    $row->created_at->format('Y-m-d H:i:s'),
-                    $row->user->nama,
-                    (int) $row->total,
-                ]);
-            }
-
-            $writeRow([]);
-            $writeRow(['RINCIAN PRODUK TERJUAL']);
-            $writeRow(['No', 'Nama produk', 'Jumlah terjual', 'Total penjualan (Rp)']);
-
-            foreach ($rincianProduk as $index => $produk) {
-                $writeRow([
-                    $index + 1,
-                    $produk['nama_produk'],
-                    $produk['qty'],
-                    (int) $produk['subtotal'],
-                ]);
-            }
-
-            fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Excel::download(
+            new TransaksiExport(
+                $tanggalAwal,
+                $tanggalAkhir,
+                $transaksi->count(),
+                (float) $transaksi->sum('total'),
+                $daftarTransaksi,
+                $rincianProduk
+            ),
+            "laporan-transaksi-{$tanggalAwal}-sampai-{$tanggalAkhir}.xlsx"
+        );
     }
 
     private function validasiPeriode(Request $request): array
