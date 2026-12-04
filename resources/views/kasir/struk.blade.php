@@ -13,7 +13,7 @@
 </head>
 <body>
 <div class="c">
-    <strong>KASIR UMKM</strong><br>
+    <strong>{{ strtoupper(config('whatsapp.toko.nama')) }}</strong><br>
     {{ $trx->created_at->format('d/m/Y H:i') }}<br>
     {{ $trx->kode_transaksi }}<br>
     Kasir: {{ $trx->user->nama }}
