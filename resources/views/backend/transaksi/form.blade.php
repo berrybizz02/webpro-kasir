@@ -18,6 +18,9 @@
         </div>
         <div class="card-footer bg-white">
             <button type="submit" class="btn btn-primary"><i class="bi bi-printer"></i> Cetak</button>
+            <button type="submit" formaction="{{ route('backend.laporan.export') }}" formtarget="_self" class="btn btn-success">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel (CSV)
+            </button>
         </div>
     </form>
 </div>

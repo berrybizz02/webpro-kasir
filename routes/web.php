@@ -27,6 +27,8 @@ Route::middleware('auth')->prefix('kasir')->group(function () {
 // Backend admin (khusus admin)
 Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function () {
     Route::get('beranda', [BerandaController::class, 'index'])->name('backend.beranda');
+    Route::view('tentang', 'backend.tentang.index', ['judul' => 'Profil Aplikasi'])
+        ->name('backend.tentang');
 
     Route::resource('kategori', KategoriController::class)->names('backend.kategori');
     Route::resource('supplier', SupplierController::class)->names('backend.supplier');
@@ -35,6 +37,7 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     // laporan transaksi (didefinisikan sebelum resource agar tidak bentrok dengan {transaksi})
     Route::get('laporan/transaksi', [TransaksiController::class, 'formLaporan'])->name('backend.laporan.form');
     Route::post('laporan/transaksi', [TransaksiController::class, 'cetakLaporan'])->name('backend.laporan.cetak');
+    Route::post('laporan/transaksi/export', [TransaksiController::class, 'exportLaporan'])->name('backend.laporan.export');
 
     Route::resource('transaksi', TransaksiController::class)
         ->only(['index', 'show', 'destroy'])

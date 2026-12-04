@@ -53,22 +53,103 @@ class TransaksiController extends Controller
 
     public function cetakLaporan(Request $request)
     {
-        $request->validate([
-            'tanggal_awal' => 'required|date',
-            'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
-        ]);
+        [$tanggalAwal, $tanggalAkhir] = $this->validasiPeriode($request);
 
         $transaksi = Transaksi::with('user')
-            ->whereDate('created_at', '>=', $request->tanggal_awal)
-            ->whereDate('created_at', '<=', $request->tanggal_akhir)
+            ->whereDate('created_at', '>=', $tanggalAwal)
+            ->whereDate('created_at', '<=', $tanggalAkhir)
             ->orderBy('created_at')
             ->get();
 
         return view('backend.transaksi.cetak', [
             'judul' => 'Laporan Transaksi',
-            'tanggalAwal' => $request->tanggal_awal,
-            'tanggalAkhir' => $request->tanggal_akhir,
+            'tanggalAwal' => $tanggalAwal,
+            'tanggalAkhir' => $tanggalAkhir,
             'cetak' => $transaksi,
         ]);
+    }
+
+    public function exportLaporan(Request $request)
+    {
+        [$tanggalAwal, $tanggalAkhir] = $this->validasiPeriode($request);
+
+        $transaksi = Transaksi::with(['user', 'detail'])
+            ->whereDate('created_at', '>=', $tanggalAwal)
+            ->whereDate('created_at', '<=', $tanggalAkhir)
+            ->orderBy('created_at')
+            ->get();
+        $rincianProduk = $transaksi->flatMap(fn ($row) => $row->detail)
+            ->groupBy('nama_produk')
+            ->map(fn ($detail, $nama) => [
+                'nama_produk' => $nama,
+                'qty' => $detail->sum('qty'),
+                'subtotal' => $detail->sum('subtotal'),
+            ])
+            ->sortBy('nama_produk')
+            ->values();
+        $totalOmzet = $transaksi->sum('total');
+        $filename = "laporan-transaksi-{$tanggalAwal}-{$tanggalAkhir}.csv";
+
+        return response()->streamDownload(function () use ($transaksi, $rincianProduk, $totalOmzet, $tanggalAwal, $tanggalAkhir) {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBFsep=;\r\n");
+
+            $writeRow = function (array $row) use ($output) {
+                $safeRow = array_map(function ($value) {
+                    if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)) {
+                        return "'".$value;
+                    }
+
+                    return $value;
+                }, $row);
+
+                fputcsv($output, $safeRow, ';', '"', '\\');
+            };
+
+            $writeRow(['LAPORAN TRANSAKSI']);
+            $writeRow(['Periode', $tanggalAwal.' s/d '.$tanggalAkhir]);
+            $writeRow([]);
+            $writeRow(['RINGKASAN']);
+            $writeRow(['Jumlah transaksi', $transaksi->count()]);
+            $writeRow(['Total omzet (Rp)', (int) $totalOmzet]);
+            $writeRow([]);
+            $writeRow(['DATA TRANSAKSI']);
+            $writeRow(['No', 'Kode transaksi', 'Tanggal', 'Kasir', 'Total (Rp)']);
+
+            foreach ($transaksi as $index => $row) {
+                $writeRow([
+                    $index + 1,
+                    $row->kode_transaksi,
+                    $row->created_at->format('Y-m-d H:i:s'),
+                    $row->user->nama,
+                    (int) $row->total,
+                ]);
+            }
+
+            $writeRow([]);
+            $writeRow(['RINCIAN PRODUK TERJUAL']);
+            $writeRow(['No', 'Nama produk', 'Jumlah terjual', 'Total penjualan (Rp)']);
+
+            foreach ($rincianProduk as $index => $produk) {
+                $writeRow([
+                    $index + 1,
+                    $produk['nama_produk'],
+                    $produk['qty'],
+                    (int) $produk['subtotal'],
+                ]);
+            }
+
+            fclose($output);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function validasiPeriode(Request $request): array
+    {
+        $data = $request->validate([
+            'tanggal_awal' => 'required|date',
+            'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
+        ]);
+
+        return [$data['tanggal_awal'], $data['tanggal_akhir']];
     }
 }

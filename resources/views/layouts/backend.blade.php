@@ -25,6 +25,7 @@
         <a href="{{ route('backend.produk.index') }}" class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Produk &amp; Stok</a>
         <a href="{{ route('backend.transaksi.index') }}" class="{{ request()->routeIs('backend.transaksi.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Transaksi</a>
         <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.*') ? 'active' : '' }}"><i class="bi bi-printer"></i> Laporan</a>
+        <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Profil Aplikasi</a>
         <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
     </aside>
 
