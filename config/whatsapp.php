@@ -17,7 +17,7 @@ return [
 
     // identitas toko pada invoice
     'toko' => [
-        'nama' => env('TOKO_NAMA', 'Kasir UMKM'),
+        'nama' => env('TOKO_NAMA', 'Gegares'),
         'alamat' => env('TOKO_ALAMAT', ''),
         'telp' => env('TOKO_TELP', ''),
     ],

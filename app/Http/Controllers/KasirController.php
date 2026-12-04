@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DetailTransaksi;
 use App\Models\Produk;
+use App\Models\StockMovement;
 use App\Models\Transaksi;
 use App\Services\InvoiceService;
 use App\Services\WhatsAppService;
@@ -38,6 +39,7 @@ class KasirController extends Controller
         $transaksi = DB::transaction(function () use ($data) {
             $total = 0;
             $baris = [];
+            $pergerakanStok = [];
 
             foreach ($data['items'] as $item) {
                 $produk = Produk::lockForUpdate()->find($item['produk_id']);
@@ -60,7 +62,13 @@ class KasirController extends Controller
                     'subtotal' => $subtotal,
                 ];
 
+                $stokSebelum = $produk->stok;
                 $produk->decrement('stok', $item['qty']);
+                $pergerakanStok[] = [
+                    'produk' => $produk,
+                    'qty' => $item['qty'],
+                    'stok_sebelum' => $stokSebelum,
+                ];
             }
 
             if ($data['bayar'] < $total) {
@@ -76,6 +84,20 @@ class KasirController extends Controller
                 'bayar' => $data['bayar'],
                 'kembalian' => $data['bayar'] - $total,
             ]);
+
+            foreach ($pergerakanStok as $pergerakan) {
+                StockMovement::record(
+                    $pergerakan['produk'],
+                    'keluar',
+                    $pergerakan['qty'],
+                    $pergerakan['stok_sebelum'],
+                    $pergerakan['stok_sebelum'] - $pergerakan['qty'],
+                    'penjualan',
+                    'Penjualan ' . $transaksi->kode_transaksi,
+                    $transaksi->id,
+                    auth()->id()
+                );
+            }
 
             foreach ($baris as $b) {
                 DetailTransaksi::create($b + ['transaksi_id' => $transaksi->id]);

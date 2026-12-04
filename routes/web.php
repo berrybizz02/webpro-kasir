@@ -6,9 +6,11 @@ use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LabaRugiController;
 use App\Http\Controllers\LaporanPenjualanController;
+use App\Http\Controllers\LaporanStokController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +37,8 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::resource('kategori', KategoriController::class)->names('backend.kategori');
     Route::resource('supplier', SupplierController::class)->names('backend.supplier');
     Route::resource('produk', ProdukController::class)->names('backend.produk');
+    Route::get('stok', [StockController::class, 'index'])->name('backend.stok.index');
+    Route::post('stok', [StockController::class, 'store'])->name('backend.stok.store');
 
     // laporan transaksi (cetak per tanggal)
     Route::get('laporan/transaksi', [TransaksiController::class, 'formLaporan'])->name('backend.laporan.form');
@@ -44,6 +48,9 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::get('laporan/penjualan', [LaporanPenjualanController::class, 'index'])->name('backend.laporan.penjualan');
     Route::get('laporan/penjualan/pdf', [LaporanPenjualanController::class, 'pdf'])->name('backend.laporan.penjualan.pdf');
     Route::get('laporan/penjualan/excel', [LaporanPenjualanController::class, 'excel'])->name('backend.laporan.penjualan.excel');
+    Route::get('laporan/stok', [LaporanStokController::class, 'index'])->name('backend.laporan.stok');
+    Route::get('laporan/stok/pdf', [LaporanStokController::class, 'pdf'])->name('backend.laporan.stok.pdf');
+    Route::get('laporan/stok/excel', [LaporanStokController::class, 'excel'])->name('backend.laporan.stok.excel');
 
     // laporan laba rugi
     Route::get('laporan/laba-rugi', [LabaRugiController::class, 'index'])->name('backend.laporan.labarugi');

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\DetailTransaksi;
 use App\Models\Kategori;
 use App\Models\Produk;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProdukController extends Controller
 {
@@ -44,7 +46,25 @@ class ProdukController extends Controller
 
     public function store(Request $request)
     {
-        Produk::create($request->validate($this->rules()));
+        $data = $request->validate($this->rules());
+
+        DB::transaction(function () use ($data) {
+            $produk = Produk::create($data);
+
+            if ($produk->stok > 0) {
+                StockMovement::record(
+                    $produk,
+                    'masuk',
+                    $produk->stok,
+                    0,
+                    $produk->stok,
+                    'stok_awal',
+                    'Stok awal saat produk ditambahkan',
+                    null,
+                    auth()->id()
+                );
+            }
+        });
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil tersimpan');
     }
@@ -66,7 +86,29 @@ class ProdukController extends Controller
 
     public function update(Request $request, string $id)
     {
-        Produk::findOrFail($id)->update($request->validate($this->rules($id)));
+        $data = $request->validate($this->rules($id));
+
+        DB::transaction(function () use ($data, $id) {
+            $produk = Produk::lockForUpdate()->findOrFail($id);
+            $stokSebelum = (int) $produk->stok;
+            $produk->update($data);
+            $stokSesudah = (int) $data['stok'];
+
+            if ($stokSebelum !== $stokSesudah) {
+                $jenis = $stokSesudah > $stokSebelum ? 'masuk' : 'keluar';
+                StockMovement::record(
+                    $produk,
+                    $jenis,
+                    abs($stokSesudah - $stokSebelum),
+                    $stokSebelum,
+                    $stokSesudah,
+                    'penyesuaian',
+                    'Penyesuaian stok melalui data produk',
+                    null,
+                    auth()->id()
+                );
+            }
+        });
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil diperbaharui');
     }

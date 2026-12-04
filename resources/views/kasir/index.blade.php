@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Kasir - Kasir UMKM</title>
+    <title>Kasir - Gegares</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -12,11 +12,14 @@
         .produk-card { cursor: pointer; transition: transform .1s; }
         .produk-card:hover { transform: translateY(-2px); box-shadow: 0 .25rem .75rem rgba(0,0,0,.12); }
         .grid-scroll { max-height: calc(100vh - 170px); overflow-y: auto; }
+        .navbar-brand-logo { width: 150px; height: auto; }
     </style>
 </head>
 <body>
 <nav class="navbar navbar-dark bg-dark px-3">
-    <span class="navbar-brand"><i class="bi bi-shop"></i> TOKO GEGARES</span>
+    <span class="navbar-brand mb-0">
+        <img src="{{ asset('images/gegares-logo.svg') }}" alt="Gegares" class="navbar-brand-logo">
+    </span>
     <div class="d-flex align-items-center gap-2">
         <span class="text-white-50 small">{{ Auth::user()->nama }}</span>
         @if (Auth::user()->isAdmin())
