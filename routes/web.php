@@ -9,8 +9,8 @@ use App\Http\Controllers\LaporanPenjualanController;
 use App\Http\Controllers\LaporanStokController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProdukController;
-use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +33,8 @@ Route::middleware('auth')->prefix('kasir')->group(function () {
 // Backend admin (khusus admin)
 Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function () {
     Route::get('beranda', [BerandaController::class, 'index'])->name('backend.beranda');
+    Route::view('tentang', 'backend.tentang.index', ['judul' => 'Profil Aplikasi'])
+        ->name('backend.tentang');
 
     Route::resource('kategori', KategoriController::class)->names('backend.kategori');
     Route::resource('supplier', SupplierController::class)->names('backend.supplier');
@@ -43,6 +45,7 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     // laporan transaksi (cetak per tanggal)
     Route::get('laporan/transaksi', [TransaksiController::class, 'formLaporan'])->name('backend.laporan.form');
     Route::post('laporan/transaksi', [TransaksiController::class, 'cetakLaporan'])->name('backend.laporan.cetak');
+    Route::post('laporan/transaksi/export', [TransaksiController::class, 'exportLaporan'])->name('backend.laporan.export');
 
     // laporan penjualan (harian/bulanan, terlaris, grafik, export)
     Route::get('laporan/penjualan', [LaporanPenjualanController::class, 'index'])->name('backend.laporan.penjualan');

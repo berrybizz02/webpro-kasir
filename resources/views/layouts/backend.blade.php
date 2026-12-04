@@ -43,6 +43,7 @@
         <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
 
         <div class="grup">Lainnya</div>
+        <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Kasir &amp; Transaksi</a>
         <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
     </aside>
 

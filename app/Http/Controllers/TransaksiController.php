@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\TransaksiExport;
 use App\Models\Produk;
 use App\Models\StockMovement;
 use App\Models\Transaksi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Backend (admin): lihat riwayat, detail, hapus (stok dikembalikan), dan laporan.
@@ -47,7 +49,7 @@ class TransaksiController extends Controller
                     $stokSebelum,
                     $stokSebelum + $d->qty,
                     'pembatalan',
-                    'Pengembalian stok untuk transaksi ' . $transaksi->kode_transaksi,
+                    'Pengembalian stok untuk transaksi '.$transaksi->kode_transaksi,
                     $transaksi->id,
                     auth()->id()
                 );
@@ -67,22 +69,80 @@ class TransaksiController extends Controller
 
     public function cetakLaporan(Request $request)
     {
-        $request->validate([
-            'tanggal_awal' => 'required|date',
-            'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
-        ]);
+        [$tanggalAwal, $tanggalAkhir] = $this->validasiPeriode($request);
 
         $transaksi = Transaksi::with('user')
-            ->whereDate('created_at', '>=', $request->tanggal_awal)
-            ->whereDate('created_at', '<=', $request->tanggal_akhir)
+            ->whereDate('created_at', '>=', $tanggalAwal)
+            ->whereDate('created_at', '<=', $tanggalAkhir)
             ->orderBy('created_at')
             ->get();
 
         return view('backend.transaksi.cetak', [
             'judul' => 'Laporan Transaksi',
-            'tanggalAwal' => $request->tanggal_awal,
-            'tanggalAkhir' => $request->tanggal_akhir,
+            'tanggalAwal' => $tanggalAwal,
+            'tanggalAkhir' => $tanggalAkhir,
             'cetak' => $transaksi,
         ]);
+    }
+
+    public function exportLaporan(Request $request)
+    {
+        [$tanggalAwal, $tanggalAkhir] = $this->validasiPeriode($request);
+        $protectText = static function (string $value): string {
+            return preg_match('/^[\s]*[=+\-@]/u', $value) ? "'".$value : $value;
+        };
+
+        $transaksi = Transaksi::with(['user', 'detail'])
+            ->whereDate('created_at', '>=', $tanggalAwal)
+            ->whereDate('created_at', '<=', $tanggalAkhir)
+            ->orderBy('created_at')
+            ->get();
+        $rincianProduk = $transaksi->flatMap(fn ($row) => $row->detail)
+            ->groupBy('nama_produk')
+            ->map(fn ($detail, $nama) => [
+                'nama_produk' => $nama,
+                'qty' => $detail->sum('qty'),
+                'subtotal' => $detail->sum('subtotal'),
+            ])
+            ->sortBy('nama_produk')
+            ->values()
+            ->map(fn ($produk, $index) => [
+                $index + 1,
+                $protectText($produk['nama_produk']),
+                $produk['qty'],
+                (float) $produk['subtotal'],
+            ])
+            ->all();
+        $daftarTransaksi = $transaksi->values()
+            ->map(fn ($row, $index) => [
+                $index + 1,
+                $protectText($row->kode_transaksi),
+                $row->created_at->format('Y-m-d H:i:s'),
+                $protectText($row->user->nama),
+                (float) $row->total,
+            ])
+            ->all();
+
+        return Excel::download(
+            new TransaksiExport(
+                $tanggalAwal,
+                $tanggalAkhir,
+                $transaksi->count(),
+                (float) $transaksi->sum('total'),
+                $daftarTransaksi,
+                $rincianProduk
+            ),
+            "laporan-transaksi-{$tanggalAwal}-sampai-{$tanggalAkhir}.xlsx"
+        );
+    }
+
+    private function validasiPeriode(Request $request): array
+    {
+        $data = $request->validate([
+            'tanggal_awal' => 'required|date',
+            'tanggal_akhir' => 'required|date|after_or_equal:tanggal_awal',
+        ]);
+
+        return [$data['tanggal_awal'], $data['tanggal_akhir']];
     }
 }
