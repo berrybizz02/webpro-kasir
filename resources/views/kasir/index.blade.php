@@ -16,7 +16,7 @@
 </head>
 <body>
 <nav class="navbar navbar-dark bg-dark px-3">
-    <span class="navbar-brand"><i class="bi bi-shop"></i> Kasir UMKM</span>
+    <span class="navbar-brand"><i class="bi bi-shop"></i> TOKO GEGARES</span>
     <div class="d-flex align-items-center gap-2">
         <span class="text-white-50 small">{{ Auth::user()->nama }}</span>
         @if (Auth::user()->isAdmin())
@@ -68,6 +68,19 @@
 
                     <hr>
                     <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span id="total">Rp 0</span></div>
+
+                    <!-- Data pelanggan (opsional, untuk invoice PDF & WhatsApp) -->
+                    <div class="row g-2 mt-1">
+                        <div class="col-6">
+                            <label class="form-label mb-1 small">Nama Pelanggan <span class="text-muted">(opsional)</span></label>
+                            <input type="text" id="pelanggan" class="form-control form-control-sm" maxlength="100" placeholder="Nama">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label mb-1 small">No. WhatsApp <span class="text-muted">(opsional)</span></label>
+                            <input type="tel" id="nohp" class="form-control form-control-sm" maxlength="20" placeholder="08xxxxxxxxxx">
+                        </div>
+                    </div>
+
                     <div class="mt-2">
                         <label class="form-label mb-1">Uang Bayar</label>
                         <input type="number" id="bayar" class="form-control form-control-lg" min="0" placeholder="0">
@@ -158,7 +171,12 @@
     });
 
     $('#bayar').addEventListener('input', render);
-    $('#btn-reset').addEventListener('click', () => { cart = {}; $('#bayar').value = ''; $('#alert-box').innerHTML = ''; render(); });
+    $('#btn-reset').addEventListener('click', () => {
+        cart = {};
+        $('#bayar').value = ''; $('#pelanggan').value = ''; $('#nohp').value = '';
+        $('#alert-box').innerHTML = '';
+        render();
+    });
 
     // pencarian
     $('#cari').addEventListener('input', (e) => {
@@ -179,6 +197,8 @@
                 body: JSON.stringify({
                     items: Object.values(cart).map((i) => ({ produk_id: i.id, qty: i.qty })),
                     bayar: Number($('#bayar').value),
+                    nama_pelanggan: $('#pelanggan').value.trim() || null,
+                    no_hp: $('#nohp').value.trim() || null,
                 }),
             });
             const data = await res.json();
@@ -188,8 +208,17 @@
                 btn.disabled = false;
                 return;
             }
+
             window.open(data.struk_url, '_blank');
-            location.reload(); // refresh stok produk
+
+            let html = '<div class="alert alert-success py-2">Transaksi <b>' + data.kode + '</b> berhasil. Kembalian: <b>'
+                + rupiah(data.kembalian) + '</b><div class="mt-2 d-flex flex-wrap gap-2 align-items-center">'
+                + '<a class="btn btn-sm btn-outline-dark" target="_blank" href="' + data.struk_url + '">Struk</a>';
+            if (data.invoice_url) html += '<a class="btn btn-sm btn-outline-primary" target="_blank" href="' + data.invoice_url + '">Invoice PDF</a>';
+            if (data.wa_link) html += '<a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="' + data.wa_link + '"><i class="bi bi-whatsapp"></i> Buka WhatsApp</a>';
+            if (data.wa_status && !data.wa_link) html += '<span class="badge bg-info">WhatsApp: ' + data.wa_status + '</span>';
+            html += '<button class="btn btn-sm btn-primary" onclick="location.reload()">Transaksi baru</button></div></div>';
+            $('#alert-box').innerHTML = html;
         } catch (err) {
             showAlert('Terjadi kesalahan jaringan');
             btn.disabled = false;
