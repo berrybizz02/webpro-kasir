@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Produk;
+use App\Models\StockMovement;
 use App\Models\Transaksi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,20 @@ class TransaksiController extends Controller
 
             // kembalikan stok
             foreach ($transaksi->detail as $d) {
-                Produk::where('id', $d->produk_id)->increment('stok', $d->qty);
+                $produk = Produk::lockForUpdate()->findOrFail($d->produk_id);
+                $stokSebelum = $produk->stok;
+                $produk->increment('stok', $d->qty);
+                StockMovement::record(
+                    $produk,
+                    'masuk',
+                    $d->qty,
+                    $stokSebelum,
+                    $stokSebelum + $d->qty,
+                    'pembatalan',
+                    'Pengembalian stok untuk transaksi ' . $transaksi->kode_transaksi,
+                    $transaksi->id,
+                    auth()->id()
+                );
             }
 
             $transaksi->delete(); // detail ikut terhapus (cascade)

@@ -9,6 +9,7 @@ use App\Http\Controllers\LaporanPenjualanController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,8 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::resource('kategori', KategoriController::class)->names('backend.kategori');
     Route::resource('supplier', SupplierController::class)->names('backend.supplier');
     Route::resource('produk', ProdukController::class)->names('backend.produk');
+    Route::get('stok', [StockController::class, 'index'])->name('backend.stok.index');
+    Route::post('stok', [StockController::class, 'store'])->name('backend.stok.store');
 
     // laporan transaksi (cetak per tanggal)
     Route::get('laporan/transaksi', [TransaksiController::class, 'formLaporan'])->name('backend.laporan.form');
