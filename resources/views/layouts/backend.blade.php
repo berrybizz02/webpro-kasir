@@ -13,22 +13,35 @@
         .sidebar a { color: #cbd5e1; text-decoration: none; display: block; padding: .65rem 1.25rem; }
         .sidebar a:hover, .sidebar a.active { background: #111827; color: #fff; }
         .sidebar .brand { color: #fff; font-weight: 700; padding: 1rem 1.25rem; font-size: 1.1rem; }
+        .sidebar .grup { color: #6b7280; font-size: .7rem; letter-spacing: .08em; padding: .9rem 1.25rem .25rem; text-transform: uppercase; }
+        @media print { .sidebar, .navbar { display: none !important; } main { padding: 0 !important; } }
     </style>
 </head>
 <body>
 <div class="d-flex">
     <aside class="sidebar flex-shrink-0">
-        <div class="brand"><i class="bi bi-shop"></i> Kasir UMKM</div>
+        <div class="brand"><i class="bi bi-shop"></i> TOKO GEGARES</div>
         <a href="{{ route('backend.beranda') }}" class="{{ request()->routeIs('backend.beranda') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i> Beranda</a>
+
+        <div class="grup">Data Master</div>
         <a href="{{ route('backend.kategori.index') }}" class="{{ request()->routeIs('backend.kategori.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
         <a href="{{ route('backend.supplier.index') }}" class="{{ request()->routeIs('backend.supplier.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
         <a href="{{ route('backend.produk.index') }}" class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Produk &amp; Stok</a>
+
+        <div class="grup">Transaksi</div>
         <a href="{{ route('backend.transaksi.index') }}" class="{{ request()->routeIs('backend.transaksi.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Transaksi</a>
-        <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.*') ? 'active' : '' }}"><i class="bi bi-printer"></i> Laporan</a>
+        <a href="{{ route('backend.riwayatwa') }}" class="{{ request()->routeIs('backend.riwayatwa') ? 'active' : '' }}"><i class="bi bi-whatsapp"></i> Riwayat Invoice WA</a>
+
+        <div class="grup">Laporan</div>
+        <a href="{{ route('backend.laporan.penjualan') }}" class="{{ request()->routeIs('backend.laporan.penjualan*') ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i> Laporan Penjualan</a>
+        <a href="{{ route('backend.laporan.labarugi') }}" class="{{ request()->routeIs('backend.laporan.labarugi') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Laba Rugi</a>
+        <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
+
+        <div class="grup">Lainnya</div>
         <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
     </aside>
 
-    <div class="flex-grow-1">
+    <div class="flex-grow-1" style="min-width:0">
         <nav class="navbar bg-white border-bottom px-3">
             <span class="fw-semibold">{{ $judul ?? '' }}</span>
             <div class="d-flex align-items-center gap-3">
