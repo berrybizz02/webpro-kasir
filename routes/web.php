@@ -6,6 +6,7 @@ use App\Http\Controllers\KasirController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LabaRugiController;
 use App\Http\Controllers\LaporanPenjualanController;
+use App\Http\Controllers\LaporanStokController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SupplierController;
@@ -47,6 +48,9 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::get('laporan/penjualan', [LaporanPenjualanController::class, 'index'])->name('backend.laporan.penjualan');
     Route::get('laporan/penjualan/pdf', [LaporanPenjualanController::class, 'pdf'])->name('backend.laporan.penjualan.pdf');
     Route::get('laporan/penjualan/excel', [LaporanPenjualanController::class, 'excel'])->name('backend.laporan.penjualan.excel');
+    Route::get('laporan/stok', [LaporanStokController::class, 'index'])->name('backend.laporan.stok');
+    Route::get('laporan/stok/pdf', [LaporanStokController::class, 'pdf'])->name('backend.laporan.stok.pdf');
+    Route::get('laporan/stok/excel', [LaporanStokController::class, 'excel'])->name('backend.laporan.stok.excel');
 
     // laporan laba rugi
     Route::get('laporan/laba-rugi', [LabaRugiController::class, 'index'])->name('backend.laporan.labarugi');

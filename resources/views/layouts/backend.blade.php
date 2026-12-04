@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $judul ?? 'Admin' }} - Kasir UMKM</title>
+    <title>{{ $judul ?? 'Admin' }} - Gegares</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
@@ -12,7 +12,8 @@
         .sidebar { min-height: 100vh; width: 230px; background: #1f2937; }
         .sidebar a { color: #cbd5e1; text-decoration: none; display: block; padding: .65rem 1.25rem; }
         .sidebar a:hover, .sidebar a.active { background: #111827; color: #fff; }
-        .sidebar .brand { color: #fff; font-weight: 700; padding: 1rem 1.25rem; font-size: 1.1rem; }
+        .sidebar .brand { padding: .85rem 1.25rem; }
+        .sidebar .brand img { width: 190px; max-width: 100%; height: auto; display: block; }
         .sidebar .grup { color: #6b7280; font-size: .7rem; letter-spacing: .08em; padding: .9rem 1.25rem .25rem; text-transform: uppercase; }
         @media print { .sidebar, .navbar { display: none !important; } main { padding: 0 !important; } }
     </style>
@@ -20,13 +21,16 @@
 <body>
 <div class="d-flex">
     <aside class="sidebar flex-shrink-0">
-        <div class="brand"><i class="bi bi-shop"></i> TOKO GEGARES</div>
+        <div class="brand">
+            <img src="{{ asset('images/gegares-logo.svg') }}" alt="Gegares">
+        </div>
         <a href="{{ route('backend.beranda') }}" class="{{ request()->routeIs('backend.beranda') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i> Beranda</a>
 
         <div class="grup">Data Master</div>
         <a href="{{ route('backend.kategori.index') }}" class="{{ request()->routeIs('backend.kategori.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
         <a href="{{ route('backend.supplier.index') }}" class="{{ request()->routeIs('backend.supplier.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
         <a href="{{ route('backend.produk.index') }}" class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Produk &amp; Stok</a>
+        <a href="{{ route('backend.stok.index') }}" class="{{ request()->routeIs('backend.stok.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Manajemen Stok</a>
 
         <div class="grup">Transaksi</div>
         <a href="{{ route('backend.transaksi.index') }}" class="{{ request()->routeIs('backend.transaksi.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Transaksi</a>
@@ -34,6 +38,7 @@
 
         <div class="grup">Laporan</div>
         <a href="{{ route('backend.laporan.penjualan') }}" class="{{ request()->routeIs('backend.laporan.penjualan*') ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i> Laporan Penjualan</a>
+        <a href="{{ route('backend.laporan.stok') }}" class="{{ request()->routeIs('backend.laporan.stok*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Laporan Stok</a>
         <a href="{{ route('backend.laporan.labarugi') }}" class="{{ request()->routeIs('backend.laporan.labarugi') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Laba Rugi</a>
         <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
 
