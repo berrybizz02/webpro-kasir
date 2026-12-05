@@ -3,7 +3,7 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body">
         <table class="table table-striped table-bordered datatable">
-            <thead><tr><th>No</th><th>Kode</th><th>Tanggal</th><th>Kasir</th><th>Total</th><th>Bayar</th><th>Kembalian</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>No</th><th>Kode</th><th>Tanggal</th><th>Kasir</th><th>Total</th><th>Metode</th><th>Bayar</th><th>Kembalian</th><th>Aksi</th></tr></thead>
             <tbody>
             @foreach ($index as $row)
                 <tr>
@@ -12,6 +12,7 @@
                     <td>{{ $row->created_at->format('d/m/Y H:i') }}</td>
                     <td>{{ $row->user->nama }}</td>
                     <td>Rp {{ number_format($row->total, 0, ',', '.') }}</td>
+                    <td>{{ config('kasir.metode_bayar.' . $row->metode_bayar, $row->metode_bayar) }}</td>
                     <td>Rp {{ number_format($row->bayar, 0, ',', '.') }}</td>
                     <td>Rp {{ number_format($row->kembalian, 0, ',', '.') }}</td>
                     <td class="text-nowrap">
