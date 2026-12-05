@@ -67,6 +67,7 @@
 <br>
 <table class="tot" style="width:55%; margin-left:45%">
     <tr class="grand"><td>Total</td><td class="r">Rp {{ number_format($trx->total, 0, ',', '.') }}</td></tr>
+    <tr><td>Metode bayar</td><td class="r">{{ config('kasir.metode_bayar.' . $trx->metode_bayar, $trx->metode_bayar) }}</td></tr>
     <tr><td>Bayar</td><td class="r">Rp {{ number_format($trx->bayar, 0, ',', '.') }}</td></tr>
     <tr><td>Kembalian</td><td class="r">Rp {{ number_format($trx->kembalian, 0, ',', '.') }}</td></tr>
 </table>
