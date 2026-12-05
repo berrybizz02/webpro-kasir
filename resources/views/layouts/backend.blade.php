@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <title>{{ $judul ?? 'Admin' }} - Gegares</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
@@ -48,16 +49,48 @@
     </aside>
 
     <div class="flex-grow-1" style="min-width:0">
+        @php
+            $u = Auth::user();
+            $peran = $u->isAdmin() ? 'Administrator' : 'Kasir';
+        @endphp
         <nav class="navbar bg-white border-bottom px-3">
             <span class="fw-semibold">{{ $judul ?? '' }}</span>
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-muted small">{{ Auth::user()->nama }} (Admin)</span>
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Keluar</button>
-                </form>
+
+            {{-- Menu user di kanan atas (seperti contoh modul): Profil Saya + Keluar --}}
+            <div class="dropdown">
+                <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;">{{ strtoupper(mb_substr($u->nama, 0, 1)) }}</span>
+                    <span class="d-none d-md-block text-start lh-sm">
+                        <span class="d-block small fw-semibold">{{ $u->nama }}</span>
+                        <span class="d-block text-muted" style="font-size:.75rem">{{ $peran }}</span>
+                    </span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><h6 class="dropdown-header">{{ $u->email }}</h6></li>
+                    <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#modalProfil"><i class="bi bi-person"></i> Profil Saya</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="event.preventDefault(); document.getElementById('form-keluar').submit();"><i class="bi bi-power"></i> Keluar</a></li>
+                </ul>
+                <form id="form-keluar" action="{{ route('logout') }}" method="POST" class="d-none">@csrf</form>
             </div>
         </nav>
+
+        <div class="modal fade" id="modalProfil" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header"><h5 class="modal-title">Profil Saya</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <table class="table table-sm mb-0">
+                            <tr><th style="width:35%">Nama</th><td>{{ $u->nama }}</td></tr>
+                            <tr><th>Email</th><td>{{ $u->email }}</td></tr>
+                            <tr><th>Hak Akses</th><td>{{ $peran }}</td></tr>
+                            <tr><th>No. HP</th><td>{{ $u->hp ?: '-' }}</td></tr>
+                        </table>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button></div>
+                </div>
+            </div>
+        </div>
 
         <main class="p-4">
             @yield('content')

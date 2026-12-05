@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <title>Struk {{ $trx->kode_transaksi }}</title>
     <style>
         body { font-family: 'Courier New', monospace; font-size: 12px; width: 280px; margin: 0 auto; }
@@ -31,6 +32,7 @@
 <hr>
 <table>
     <tr><td>Total</td><td class="r">{{ number_format($trx->total, 0, ',', '.') }}</td></tr>
+    <tr><td>Metode</td><td class="r">{{ config('kasir.metode_bayar.' . $trx->metode_bayar, $trx->metode_bayar) }}</td></tr>
     <tr><td>Bayar</td><td class="r">{{ number_format($trx->bayar, 0, ',', '.') }}</td></tr>
     <tr><td>Kembalian</td><td class="r">{{ number_format($trx->kembalian, 0, ',', '.') }}</td></tr>
 </table>

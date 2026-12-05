@@ -78,7 +78,7 @@
             <h5 class="card-title"><i class="bi bi-receipt"></i> Daftar Transaksi</h5>
             <div class="table-responsive">
             <table class="table table-sm table-striped">
-                <thead><tr><th>Kode</th><th>Waktu</th><th>Kasir</th><th>Pelanggan</th><th class="text-end">Total</th><th class="text-end">Untung</th></tr></thead>
+                <thead><tr><th>Kode</th><th>Waktu</th><th>Kasir</th><th>Pelanggan</th><th>Metode</th><th class="text-end">Total</th><th class="text-end">Untung</th></tr></thead>
                 <tbody>
                 @forelse ($daftar as $t)
                     <tr>
@@ -86,11 +86,12 @@
                         <td>{{ $t['waktu'] }}</td>
                         <td>{{ $t['kasir'] }}</td>
                         <td>{{ $t['pelanggan'] }}</td>
+                        <td>{{ $t['metode'] }}</td>
                         <td class="text-end">{{ $rp($t['total']) }}</td>
                         <td class="text-end">{{ $rp($t['untung']) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted">Tidak ada transaksi.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted">Tidak ada transaksi.</td></tr>
                 @endforelse
                 </tbody>
             </table>

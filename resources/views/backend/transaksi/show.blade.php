@@ -7,6 +7,7 @@
             {{ $show->created_at->format('d/m/Y H:i') }} &middot; Kasir: {{ $show->user->nama }}
             @if ($show->nama_pelanggan) &middot; Pelanggan: {{ $show->nama_pelanggan }} @endif
             @if ($show->no_hp) ({{ $show->no_hp }}) @endif
+            &middot; Metode: {{ config('kasir.metode_bayar.' . $show->metode_bayar, $show->metode_bayar) }}
         </p>
         <table class="table table-bordered">
             <thead><tr><th>No</th><th>Produk</th><th class="text-end">Harga</th><th class="text-end">Qty</th><th class="text-end">Subtotal</th></tr></thead>
@@ -39,10 +40,15 @@
     <div class="card-body">
         <h5 class="card-title"><i class="bi bi-whatsapp text-success"></i> Invoice &amp; WhatsApp</h5>
 
-        @if (session('wa_link'))
+        @php $logTerbaru = $show->riwayatWa->first(); @endphp
+        @if (session('wa_link') && $logTerbaru)
             <div class="alert alert-success d-flex justify-content-between align-items-center">
-                <span>Link WhatsApp siap. Lampirkan file invoice PDF (unduh dulu) saat chat terbuka.</span>
-                <a href="{{ session('wa_link') }}" target="_blank" rel="noopener" class="btn btn-success btn-sm">Buka WhatsApp</a>
+                <span>Siap dikirim. Klik tombol di kanan agar invoice PDF ikut terlampir di WhatsApp.</span>
+                <button type="button" class="btn btn-success btn-sm btn-wa-pdf"
+                        data-wa="{{ session('wa_link') }}" data-pdf="{{ route('kasir.invoice', $show->id) }}"
+                        data-nama="INV-{{ $show->kode_transaksi }}.pdf" data-pesan="{{ $logTerbaru->pesan }}">
+                    <i class="bi bi-whatsapp"></i> Kirim WA + PDF
+                </button>
             </div>
         @endif
 
@@ -78,7 +84,10 @@
                     <td>{{ $r->driver }}</td>
                     <td>{{ $r->status }}</td>
                     <td class="small">
-                        @if ($r->status === 'manual') <a href="{{ $r->respons }}" target="_blank" rel="noopener">Buka WhatsApp</a>
+                        @if ($r->status === 'manual')
+                            <button type="button" class="btn btn-outline-success btn-sm btn-wa-pdf"
+                                    data-wa="{{ $r->respons }}" data-pdf="{{ route('kasir.invoice', $show->id) }}"
+                                    data-nama="INV-{{ $show->kode_transaksi }}.pdf" data-pesan="{{ $r->pesan }}">Kirim WA + PDF</button>
                         @else {{ $r->respons }} @endif
                     </td>
                 </tr>
@@ -90,3 +99,42 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    // Kirim invoice ke WhatsApp beserta file PDF.
+    // 1) Jika perangkat mendukung berbagi file (Web Share), PDF langsung ikut ke WhatsApp.
+    // 2) Jika tidak, PDF diunduh otomatis lalu WhatsApp dibuka; PDF tinggal dilampirkan dari folder Downloads.
+    async function kirimWaDenganPdf(waLink, pdfUrl, namaFile, pesan) {
+        try {
+            const res = await fetch(pdfUrl, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('PDF tidak bisa diambil');
+            const blob = await res.blob();
+            const file = new File([blob], namaFile, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], text: pesan, title: namaFile });
+                return 'share';
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = namaFile;
+            document.body.appendChild(a); a.click(); a.remove();
+        } catch (e) {
+            if (e && e.name === 'AbortError') return 'batal';
+        }
+        window.open(waLink, '_blank');
+        return 'unduh';
+    }
+
+    document.querySelectorAll('.btn-wa-pdf').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const d = btn.dataset;
+            const hasil = await kirimWaDenganPdf(d.wa, d.pdf, d.nama, d.pesan);
+            if (hasil === 'unduh') {
+                Swal.fire({ icon: 'info', title: 'PDF sudah diunduh',
+                    html: 'Di WhatsApp klik ikon lampiran (klip) &rarr; <b>Dokumen</b> &rarr; pilih file <b>' + d.nama + '</b> dari folder Downloads, lalu kirim.' });
+            }
+        });
+    });
+</script>
+@endpush

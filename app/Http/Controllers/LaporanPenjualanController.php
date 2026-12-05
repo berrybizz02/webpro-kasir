@@ -86,6 +86,7 @@ class LaporanPenjualanController extends Controller
                     'waktu' => $t->created_at->format('d/m/Y H:i'),
                     'kasir' => $t->user->nama ?? '-',
                     'pelanggan' => $t->nama_pelanggan ?: '-',
+                    'metode' => config('kasir.metode_bayar.' . $t->metode_bayar, $t->metode_bayar),
                     'total' => (float) $t->total,
                     'modal' => (float) $modal,
                     'untung' => (float) $t->total - $modal,

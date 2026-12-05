@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <title>Kasir - Gegares</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
@@ -84,11 +85,23 @@
                         </div>
                     </div>
 
+                    <!-- Metode pembayaran -->
                     <div class="mt-2">
+                        <label class="form-label mb-1">Metode Pembayaran</label>
+                        <div class="btn-group w-100" role="group" id="metode-group">
+                            @foreach (config('kasir.metode_bayar') as $kode => $label)
+                                <input type="radio" class="btn-check" name="metode" id="metode-{{ $kode }}" value="{{ $kode }}" {{ $loop->first ? 'checked' : '' }}>
+                                <label class="btn btn-outline-primary btn-sm" for="metode-{{ $kode }}">{{ $label }}</label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="mt-2" id="box-bayar">
                         <label class="form-label mb-1">Uang Bayar</label>
                         <input type="number" id="bayar" class="form-control form-control-lg" min="0" placeholder="0">
                     </div>
-                    <div class="d-flex justify-content-between mt-2"><span>Kembalian</span><strong id="kembalian">Rp 0</strong></div>
+                    <div class="d-flex justify-content-between mt-2" id="box-kembalian"><span>Kembalian</span><strong id="kembalian">Rp 0</strong></div>
+                    <div class="small text-muted mt-1" id="info-nontunai" style="display:none">Pembayaran non-tunai dibayar pas sesuai total.</div>
                     <div class="d-grid gap-2 mt-3">
                         <button id="btn-bayar" class="btn btn-success btn-lg" disabled><i class="bi bi-check2-circle"></i> Proses Transaksi</button>
                         <button id="btn-reset" class="btn btn-outline-secondary">Kosongkan</button>
@@ -105,6 +118,34 @@
     let cart = {}; // {produk_id: {id, nama, harga, stok, qty}}
 
     const $ = (s) => document.querySelector(s);
+
+    function metodeDipilih() {
+        return document.querySelector('input[name="metode"]:checked').value;
+    }
+
+    // Kirim invoice ke WhatsApp beserta file PDF.
+    // 1) Jika perangkat mendukung berbagi file (Web Share), PDF langsung ikut ke WhatsApp.
+    // 2) Jika tidak, PDF diunduh otomatis lalu WhatsApp dibuka; PDF tinggal dilampirkan dari folder Downloads.
+    async function kirimWaDenganPdf(waLink, pdfUrl, namaFile, pesan) {
+        try {
+            const res = await fetch(pdfUrl, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('PDF tidak bisa diambil');
+            const blob = await res.blob();
+            const file = new File([blob], namaFile, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], text: pesan, title: namaFile });
+                return 'share';
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = namaFile;
+            document.body.appendChild(a); a.click(); a.remove();
+        } catch (e) {
+            if (e && e.name === 'AbortError') return 'batal';
+        }
+        window.open(waLink, '_blank');
+        return 'unduh';
+    }
 
     function hitungTotal() {
         return Object.values(cart).reduce((t, i) => t + i.harga * i.qty, 0);
@@ -133,7 +174,11 @@
         });
 
         const total = hitungTotal();
-        const bayar = Number($('#bayar').value) || 0;
+        const tunai = metodeDipilih() === 'tunai';
+        const bayar = tunai ? (Number($('#bayar').value) || 0) : total;
+        $('#box-bayar').style.display = tunai ? '' : 'none';
+        $('#box-kembalian').style.display = tunai ? '' : 'none';
+        $('#info-nontunai').style.display = tunai ? 'none' : '';
         $('#total').textContent = rupiah(total);
         $('#kembalian').textContent = rupiah(Math.max(bayar - total, 0));
         $('#btn-bayar').disabled = !(items.length && bayar >= total);
@@ -174,8 +219,10 @@
     });
 
     $('#bayar').addEventListener('input', render);
+    document.querySelectorAll('input[name="metode"]').forEach((el) => el.addEventListener('change', render));
     $('#btn-reset').addEventListener('click', () => {
         cart = {};
+        document.querySelector('input[name="metode"]').checked = true;
         $('#bayar').value = ''; $('#pelanggan').value = ''; $('#nohp').value = '';
         $('#alert-box').innerHTML = '';
         render();
@@ -199,7 +246,8 @@
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify({
                     items: Object.values(cart).map((i) => ({ produk_id: i.id, qty: i.qty })),
-                    bayar: Number($('#bayar').value),
+                    metode_bayar: metodeDipilih(),
+                    bayar: metodeDipilih() === 'tunai' ? Number($('#bayar').value) : hitungTotal(),
                     nama_pelanggan: $('#pelanggan').value.trim() || null,
                     no_hp: $('#nohp').value.trim() || null,
                 }),
@@ -218,10 +266,21 @@
                 + rupiah(data.kembalian) + '</b><div class="mt-2 d-flex flex-wrap gap-2 align-items-center">'
                 + '<a class="btn btn-sm btn-outline-dark" target="_blank" href="' + data.struk_url + '">Struk</a>';
             if (data.invoice_url) html += '<a class="btn btn-sm btn-outline-primary" target="_blank" href="' + data.invoice_url + '">Invoice PDF</a>';
-            if (data.wa_link) html += '<a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="' + data.wa_link + '"><i class="bi bi-whatsapp"></i> Buka WhatsApp</a>';
+            if (data.wa_link && data.invoice_url) html += '<button type="button" class="btn btn-sm btn-success" id="btn-wa-pdf"><i class="bi bi-whatsapp"></i> Kirim WA + PDF</button>';
+            else if (data.wa_link) html += '<a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="' + data.wa_link + '"><i class="bi bi-whatsapp"></i> Buka WhatsApp</a>';
             if (data.wa_status && !data.wa_link) html += '<span class="badge bg-info">WhatsApp: ' + data.wa_status + '</span>';
             html += '<button class="btn btn-sm btn-primary" onclick="location.reload()">Transaksi baru</button></div></div>';
             $('#alert-box').innerHTML = html;
+
+            const btnWa = document.getElementById('btn-wa-pdf');
+            if (btnWa) {
+                btnWa.addEventListener('click', async () => {
+                    const hasil = await kirimWaDenganPdf(data.wa_link, data.invoice_url, 'INV-' + data.kode + '.pdf', data.wa_pesan || '');
+                    if (hasil === 'unduh') {
+                        showAlert('PDF invoice sudah diunduh. Di WhatsApp klik ikon lampiran (klip) &rarr; Dokumen &rarr; pilih file <b>INV-' + data.kode + '.pdf</b>, lalu kirim.', 'info');
+                    }
+                });
+            }
         } catch (err) {
             showAlert('Terjadi kesalahan jaringan');
             btn.disabled = false;

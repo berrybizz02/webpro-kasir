@@ -31,6 +31,7 @@ class WhatsAppService
             . "Invoice: {$noInvoice}\n"
             . 'Tanggal: ' . $trx->created_at->format('d/m/Y H:i') . "\n"
             . 'Total: Rp ' . number_format($trx->total, 0, ',', '.') . "\n"
+            . 'Metode: ' . config('kasir.metode_bayar.' . $trx->metode_bayar, $trx->metode_bayar) . "\n"
             . 'Bayar: Rp ' . number_format($trx->bayar, 0, ',', '.') . "\n"
             . 'Kembalian: Rp ' . number_format($trx->kembalian, 0, ',', '.') . "\n\n"
             . 'Invoice PDF terlampir. Terima kasih!';
