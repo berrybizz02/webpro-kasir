@@ -65,15 +65,15 @@
 
 <h4>Daftar Transaksi</h4>
 <table>
-    <thead><tr><th>Kode</th><th>Waktu</th><th>Kasir</th><th>Pelanggan</th><th class="r">Total</th><th class="r">Untung</th></tr></thead>
+    <thead><tr><th>Kode</th><th>Waktu</th><th>Kasir</th><th>Pelanggan</th><th>Metode</th><th class="r">Total</th><th class="r">Untung</th></tr></thead>
     <tbody>
     @forelse ($daftar as $t)
         <tr>
-            <td>{{ $t['kode'] }}</td><td>{{ $t['waktu'] }}</td><td>{{ $t['kasir'] }}</td><td>{{ $t['pelanggan'] }}</td>
+            <td>{{ $t['kode'] }}</td><td>{{ $t['waktu'] }}</td><td>{{ $t['kasir'] }}</td><td>{{ $t['pelanggan'] }}</td><td>{{ $t['metode'] }}</td>
             <td class="r">{{ $rp($t['total']) }}</td><td class="r">{{ $rp($t['untung']) }}</td>
         </tr>
     @empty
-        <tr><td colspan="6" class="c">Tidak ada transaksi.</td></tr>
+        <tr><td colspan="7" class="c">Tidak ada transaksi.</td></tr>
     @endforelse
     </tbody>
 </table>
