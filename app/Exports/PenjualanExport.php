@@ -15,7 +15,7 @@ class PenjualanExport implements WithMultipleSheets
         $d = $this->data;
 
         $transaksi = array_map(fn ($t) => [
-            $t['kode'], $t['waktu'], $t['kasir'], $t['pelanggan'], $t['total'], $t['modal'], $t['untung'],
+            $t['kode'], $t['waktu'], $t['kasir'], $t['pelanggan'], $t['metode'], $t['total'], $t['modal'], $t['untung'],
         ], $d['daftar']);
 
         $terlaris = [];
@@ -40,7 +40,7 @@ class PenjualanExport implements WithMultipleSheets
 
         return [
             new ArraySheet('Ringkasan', ['Keterangan', 'Nilai'], $ringkasan),
-            new ArraySheet('Transaksi', ['Kode', 'Waktu', 'Kasir', 'Pelanggan', 'Total', 'Modal', 'Untung'], $transaksi),
+            new ArraySheet('Transaksi', ['Kode', 'Waktu', 'Kasir', 'Pelanggan', 'Metode', 'Total', 'Modal', 'Untung'], $transaksi),
             new ArraySheet('Produk Terlaris', ['No', 'Produk', 'Qty Terjual', 'Pendapatan', 'Untung'], $terlaris),
             new ArraySheet('Per Periode', ['Periode', 'Jml Transaksi', 'Pendapatan', 'Modal', 'Untung', 'Margin (%)'], $periode),
         ];

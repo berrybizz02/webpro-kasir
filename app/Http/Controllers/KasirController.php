@@ -31,6 +31,7 @@ class KasirController extends Controller
             'items' => 'required|array|min:1',
             'items.*.produk_id' => 'required|exists:produk,id',
             'items.*.qty' => 'required|integer|min:1',
+            'metode_bayar' => 'required|in:' . implode(',', array_keys(config('kasir.metode_bayar'))),
             'bayar' => 'required|numeric|min:0',
             'nama_pelanggan' => 'nullable|string|max:100',
             'no_hp' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
@@ -71,7 +72,10 @@ class KasirController extends Controller
                 ];
             }
 
-            if ($data['bayar'] < $total) {
+            // non-tunai (transfer/QRIS/e-wallet) dibayar pas sesuai total, tanpa kembalian
+            $bayar = $data['metode_bayar'] === 'tunai' ? (float) $data['bayar'] : (float) $total;
+
+            if ($bayar < $total) {
                 throw ValidationException::withMessages(['bayar' => 'Uang bayar kurang dari total']);
             }
 
@@ -81,8 +85,9 @@ class KasirController extends Controller
                 'nama_pelanggan' => $data['nama_pelanggan'] ?? null,
                 'no_hp' => $data['no_hp'] ?? null,
                 'total' => $total,
-                'bayar' => $data['bayar'],
-                'kembalian' => $data['bayar'] - $total,
+                'bayar' => $bayar,
+                'kembalian' => $bayar - $total,
+                'metode_bayar' => $data['metode_bayar'],
             ]);
 
             foreach ($pergerakanStok as $pergerakan) {
@@ -111,6 +116,7 @@ class KasirController extends Controller
         $invoiceUrl = null;
         $waStatus = null;
         $waLink = null;
+        $waPesan = null;
 
         try {
             app(InvoiceService::class)->generate($transaksi);
@@ -121,6 +127,7 @@ class KasirController extends Controller
                 $log = app(WhatsAppService::class)->kirimInvoice($transaksi, $transaksi->no_hp, auth()->id());
                 $waStatus = $log->status;
                 $waLink = $log->status === 'manual' ? $log->respons : null;
+                $waPesan = $log->pesan;
             }
         } catch (\Throwable $e) {
             report($e);
@@ -135,6 +142,7 @@ class KasirController extends Controller
             'invoice_url' => $invoiceUrl,
             'wa_status' => $waStatus,
             'wa_link' => $waLink,
+            'wa_pesan' => $waPesan,
         ]);
     }
 
