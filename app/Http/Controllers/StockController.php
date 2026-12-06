@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Produk;
 use App\Models\StockMovement;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class StockController extends Controller
             'catatan' => 'nullable|string|max:1000',
         ]);
 
-        DB::transaction(function () use ($data) {
+        $produk = DB::transaction(function () use ($data) {
             $produk = Produk::lockForUpdate()->findOrFail($data['produk_id']);
             $stokSebelum = $produk->stok;
 
@@ -63,7 +64,11 @@ class StockController extends Controller
                 null,
                 auth()->id()
             );
+
+            return $produk;
         });
+
+        ActivityLog::catat('ubah_stok', "Stok {$produk->nama_produk}: {$data['jenis']} {$data['qty']}" . (! empty($data['catatan']) ? " ({$data['catatan']})" : ''));
 
         return redirect()->route('backend.stok.index')->with('success', 'Perubahan stok berhasil dicatat');
     }

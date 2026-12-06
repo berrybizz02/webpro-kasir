@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\DetailTransaksi;
 use App\Models\Produk;
 use App\Models\StockMovement;
@@ -110,6 +111,11 @@ class KasirController extends Controller
 
             return $transaksi;
         });
+
+        ActivityLog::catat(
+            'transaksi',
+            "Transaksi {$transaksi->kode_transaksi}, total Rp " . number_format($transaksi->total, 0, ',', '.') . ", metode {$transaksi->metode_bayar}"
+        );
 
         // Invoice & WhatsApp dijalankan SETELAH transaksi tersimpan. Jika gagal (mis. paket PDF
         // belum terpasang atau API WA error), penjualan tetap sah dan tidak dibatalkan.

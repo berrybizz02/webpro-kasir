@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KasirController;
@@ -62,6 +63,8 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::get('invoice/{id}/unduh', [InvoiceController::class, 'unduh'])->name('backend.invoice.unduh');
     Route::post('invoice/{id}/kirim', [InvoiceController::class, 'kirim'])->name('backend.invoice.kirim');
     Route::get('riwayat-wa', [InvoiceController::class, 'riwayat'])->name('backend.riwayatwa');
+        // activity log
+    Route::get('activity-log', [ActivityLogController::class, 'index'])->name('backend.activitylog');
 
     Route::resource('transaksi', TransaksiController::class)
         ->only(['index', 'show', 'destroy'])

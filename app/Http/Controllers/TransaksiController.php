@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\TransaksiExport;
+use App\Models\ActivityLog;
 use App\Models\Produk;
 use App\Models\StockMovement;
 use App\Models\Transaksi;
@@ -34,8 +35,13 @@ class TransaksiController extends Controller
 
     public function destroy(string $id)
     {
-        DB::transaction(function () use ($id) {
+        $kode = null;
+        $total = 0;
+
+        DB::transaction(function () use ($id, &$kode, &$total) {
             $transaksi = Transaksi::with('detail')->findOrFail($id);
+            $kode = $transaksi->kode_transaksi;
+            $total = $transaksi->total;
 
             // kembalikan stok
             foreach ($transaksi->detail as $d) {
@@ -57,6 +63,8 @@ class TransaksiController extends Controller
 
             $transaksi->delete(); // detail ikut terhapus (cascade)
         });
+
+        ActivityLog::catat('hapus_transaksi', "Menghapus transaksi {$kode} (total Rp " . number_format($total, 0, ',', '.') . ') dan mengembalikan stok');
 
         return redirect()->route('backend.transaksi.index')
             ->with('success', 'Transaksi dihapus dan stok dikembalikan');

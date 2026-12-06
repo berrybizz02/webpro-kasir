@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\DetailTransaksi;
 use App\Models\Kategori;
 use App\Models\Produk;
@@ -48,7 +49,7 @@ class ProdukController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        DB::transaction(function () use ($data) {
+        $produk = DB::transaction(function () use ($data) {
             $produk = Produk::create($data);
 
             if ($produk->stok > 0) {
@@ -64,7 +65,11 @@ class ProdukController extends Controller
                     auth()->id()
                 );
             }
+
+            return $produk;
         });
+
+        ActivityLog::catat('tambah_produk', "Menambah produk {$produk->nama_produk} (kode {$produk->kode}), stok awal {$produk->stok}");
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil tersimpan');
     }
@@ -88,10 +93,19 @@ class ProdukController extends Controller
     {
         $data = $request->validate($this->rules($id));
 
-        DB::transaction(function () use ($data, $id) {
+        $perubahan = [];
+
+        $produk = DB::transaction(function () use ($data, $id, &$perubahan) {
             $produk = Produk::lockForUpdate()->findOrFail($id);
             $stokSebelum = (int) $produk->stok;
+            $lama = $produk->only(array_keys($data));
             $produk->update($data);
+
+            foreach ($produk->getChanges() as $kolom => $nilai) {
+                if ($kolom !== 'updated_at') {
+                    $perubahan[] = "{$kolom}: {$lama[$kolom]} → {$nilai}";
+                }
+            }
             $stokSesudah = (int) $data['stok'];
 
             if ($stokSebelum !== $stokSesudah) {
@@ -108,7 +122,14 @@ class ProdukController extends Controller
                     auth()->id()
                 );
             }
+
+            return $produk;
         });
+
+        ActivityLog::catat(
+            'ubah_produk',
+            "Mengubah produk {$produk->nama_produk}" . ($perubahan ? ' (' . implode('; ', $perubahan) . ')' : ' (tanpa perubahan data)')
+        );
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil diperbaharui');
     }
@@ -123,6 +144,8 @@ class ProdukController extends Controller
         }
 
         $produk->delete();
+
+        ActivityLog::catat('hapus_produk', "Menghapus produk {$produk->nama_produk} (kode {$produk->kode})");
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil dihapus');
     }
