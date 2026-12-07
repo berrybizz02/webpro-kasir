@@ -12,14 +12,13 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <input type="date" name="dari" value="{{ request('dari') }}" class="form-control form-control-sm">
+                <input type="date" name="dari" value="{{ request('dari') }}" class="form-control form-control-sm" title="Dari tanggal">
             </div>
             <div class="col-md-2">
-                <input type="date" name="sampai" value="{{ request('sampai') }}" class="form-control form-control-sm">
+                <input type="date" name="sampai" value="{{ request('sampai') }}" class="form-control form-control-sm" title="Sampai tanggal">
             </div>
             <div class="col-md-3">
                 <button class="btn btn-primary btn-sm">Filter</button>
-                <a href="{{ route('backend.activitylog') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
             </div>
         </form>
 
