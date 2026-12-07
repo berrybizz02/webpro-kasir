@@ -45,7 +45,7 @@
 
         <div class="grup">Lainnya</div>
         <a href="{{ route('backend.activitylog') }}" class="{{ request()->routeIs('backend.activitylog') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Activity Log</a>
-        <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Kasir &amp; Transaksi</a>
+        <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Profile</a>
         <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
     </aside>
 

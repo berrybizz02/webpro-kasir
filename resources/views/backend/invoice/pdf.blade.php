@@ -42,6 +42,7 @@
         <td class="r">
             <div>Tanggal: {{ $trx->created_at->format('d/m/Y H:i') }}</div>
             <div>Kasir: {{ $trx->user->nama ?? '-' }}</div>
+            <div>Metode pembayaran: <b>{{ config('kasir.metode_bayar.' . $trx->metode_bayar, $trx->metode_bayar) }}</b></div>
         </td>
     </tr>
 </table>
