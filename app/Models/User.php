@@ -21,8 +21,13 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
-    public function isAdmin(): bool
-    {
-        return (int) $this->role === 1;
-    }
+public function isAdmin(): bool
+{
+    return in_array((int) $this->role, [1, 2], true);
+}
+
+public function isSuperAdmin(): bool
+{
+    return (int) $this->role === 2;
+}
 }

@@ -29,6 +29,13 @@ class DatabaseSeeder extends Seeder
             'hp' => '081234567892',
             'password' => 'P@55word',
         ]);
+        User::create([
+    'nama' => 'Super Admin',
+    'email' => 'superadmin@gmail.com',
+    'role' => '2',
+    'status' => 1,
+    'password' => Hash::make('rahasia123'),
+]);
 
         $makanan = Kategori::create(['nama_kategori' => 'Makanan']);
         $minuman = Kategori::create(['nama_kategori' => 'Minuman']);

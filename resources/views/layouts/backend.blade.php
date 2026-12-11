@@ -20,6 +20,12 @@
     </style>
 </head>
 <body>
+@php
+    $u = Auth::user();
+    $role = (int) $u->role;              // 0 = Kasir, 1 = Admin, 2 = Super Admin
+    $isSuper = $role === 2;
+    $peran = match ($role) { 2 => 'Super Admin', 1 => 'Administrator', default => 'Kasir' };
+@endphp
 <div class="d-flex">
     <aside class="sidebar flex-shrink-0">
         <div class="brand">
@@ -43,6 +49,11 @@
         <a href="{{ route('backend.laporan.labarugi') }}" class="{{ request()->routeIs('backend.laporan.labarugi') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Laba Rugi</a>
         <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
 
+        @if ($isSuper && \Illuminate\Support\Facades\Route::has('backend.pengguna.index'))
+            <div class="grup">Super Admin</div>
+            <a href="{{ route('backend.pengguna.index') }}" class="{{ request()->routeIs('backend.pengguna.*') ? 'active' : '' }}"><i class="bi bi-people"></i> Kelola Pengguna</a>
+        @endif
+
         <div class="grup">Lainnya</div>
         <a href="{{ route('backend.activitylog') }}" class="{{ request()->routeIs('backend.activitylog') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Activity Log</a>
         <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Profile</a>
@@ -50,10 +61,6 @@
     </aside>
 
     <div class="flex-grow-1" style="min-width:0">
-        @php
-            $u = Auth::user();
-            $peran = $u->isAdmin() ? 'Administrator' : 'Kasir';
-        @endphp
         <nav class="navbar bg-white border-bottom px-3">
             <span class="fw-semibold">{{ $judul ?? '' }}</span>
 

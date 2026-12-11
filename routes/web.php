@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\InvoiceController;
@@ -14,6 +14,7 @@ use App\Http\Controllers\StockController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Middleware\AdminOnly;
+use App\Http\Middleware\SuperAdminOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -63,8 +64,12 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::get('invoice/{id}/unduh', [InvoiceController::class, 'unduh'])->name('backend.invoice.unduh');
     Route::post('invoice/{id}/kirim', [InvoiceController::class, 'kirim'])->name('backend.invoice.kirim');
     Route::get('riwayat-wa', [InvoiceController::class, 'riwayat'])->name('backend.riwayatwa');
-        // activity log
-    Route::get('activity-log', [ActivityLogController::class, 'index'])->name('backend.activitylog');
+
+    // khusus Super Admin: kelola pengguna + activity log
+    Route::middleware(SuperAdminOnly::class)->group(function () {
+        Route::resource('pengguna', UserController::class)->names('backend.pengguna');
+        Route::get('activity-log', [ActivityLogController::class, 'index'])->name('backend.activitylog');
+    });
 
     Route::resource('transaksi', TransaksiController::class)
         ->only(['index', 'show', 'destroy'])
