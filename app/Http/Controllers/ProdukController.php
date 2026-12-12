@@ -10,14 +10,17 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 class ProdukController extends Controller
 {
     private function rules(?string $id = null): array
     {
         return [
-            'kode' => 'required|max:50|unique:produk,kode' . ($id ? ',' . $id : ''),
+            'kode' => 'required|max:50|unique:produk,kode'.($id ? ','.$id : ''),
             'nama_produk' => 'required|max:255',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
             'kategori_id' => 'required|exists:kategori,id',
             'supplier_id' => 'nullable|exists:supplier,id',
             'harga_beli' => 'required|numeric|min:0',
@@ -48,26 +51,43 @@ class ProdukController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
+        unset($data['image']);
 
-        $produk = DB::transaction(function () use ($data) {
-            $produk = Produk::create($data);
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('produk', 'public');
+            if ($imagePath === false) {
+                throw new RuntimeException('Gagal menyimpan gambar produk.');
+            }
+            $data['image_path'] = $imagePath;
+        }
 
-            if ($produk->stok > 0) {
-                StockMovement::record(
-                    $produk,
-                    'masuk',
-                    $produk->stok,
-                    0,
-                    $produk->stok,
-                    'stok_awal',
-                    'Stok awal saat produk ditambahkan',
-                    null,
-                    auth()->id()
-                );
+        try {
+            $produk = DB::transaction(function () use ($data) {
+                $produk = Produk::create($data);
+
+                if ($produk->stok > 0) {
+                    StockMovement::record(
+                        $produk,
+                        'masuk',
+                        $produk->stok,
+                        0,
+                        $produk->stok,
+                        'stok_awal',
+                        'Stok awal saat produk ditambahkan',
+                        null,
+                        auth()->id()
+                    );
+                }
+
+                return $produk;
+            });
+        } catch (\Throwable $exception) {
+            if (isset($data['image_path'])) {
+                Storage::disk('public')->delete($data['image_path']);
             }
 
-            return $produk;
-        });
+            throw $exception;
+        }
 
         ActivityLog::catat('tambah_produk', "Menambah produk {$produk->nama_produk} (kode {$produk->kode}), stok awal {$produk->stok}");
 
@@ -92,43 +112,68 @@ class ProdukController extends Controller
     public function update(Request $request, string $id)
     {
         $data = $request->validate($this->rules($id));
+        unset($data['image']);
 
         $perubahan = [];
+        $gambarLama = null;
+        $gambarBaru = null;
 
-        $produk = DB::transaction(function () use ($data, $id, &$perubahan) {
-            $produk = Produk::lockForUpdate()->findOrFail($id);
-            $stokSebelum = (int) $produk->stok;
-            $lama = $produk->only(array_keys($data));
-            $produk->update($data);
+        try {
+            $produk = DB::transaction(function () use ($request, &$data, $id, &$perubahan, &$gambarLama, &$gambarBaru) {
+                $produk = Produk::lockForUpdate()->findOrFail($id);
+                $stokSebelum = (int) $produk->stok;
+                $lama = $produk->only(array_keys($data));
 
-            foreach ($produk->getChanges() as $kolom => $nilai) {
-                if ($kolom !== 'updated_at') {
-                    $perubahan[] = "{$kolom}: {$lama[$kolom]} → {$nilai}";
+                if ($request->hasFile('image')) {
+                    $gambarLama = $produk->image_path;
+                    $gambarBaru = $request->file('image')->store('produk', 'public');
+                    if ($gambarBaru === false) {
+                        throw new RuntimeException('Gagal menyimpan gambar produk.');
+                    }
+                    $data['image_path'] = $gambarBaru;
                 }
-            }
-            $stokSesudah = (int) $data['stok'];
 
-            if ($stokSebelum !== $stokSesudah) {
-                $jenis = $stokSesudah > $stokSebelum ? 'masuk' : 'keluar';
-                StockMovement::record(
-                    $produk,
-                    $jenis,
-                    abs($stokSesudah - $stokSebelum),
-                    $stokSebelum,
-                    $stokSesudah,
-                    'penyesuaian',
-                    'Penyesuaian stok melalui data produk',
-                    null,
-                    auth()->id()
-                );
+                $produk->update($data);
+
+                foreach ($produk->getChanges() as $kolom => $nilai) {
+                    if ($kolom !== 'updated_at') {
+                        $perubahan[] = "{$kolom}: ".($lama[$kolom] ?? '-')." → {$nilai}";
+                    }
+                }
+                $stokSesudah = (int) $data['stok'];
+
+                if ($stokSebelum !== $stokSesudah) {
+                    $jenis = $stokSesudah > $stokSebelum ? 'masuk' : 'keluar';
+                    StockMovement::record(
+                        $produk,
+                        $jenis,
+                        abs($stokSesudah - $stokSebelum),
+                        $stokSebelum,
+                        $stokSesudah,
+                        'penyesuaian',
+                        'Penyesuaian stok melalui data produk',
+                        null,
+                        auth()->id()
+                    );
+                }
+
+                return $produk;
+            });
+        } catch (\Throwable $exception) {
+            if ($gambarBaru) {
+                Storage::disk('public')->delete($gambarBaru);
             }
 
-            return $produk;
-        });
+            throw $exception;
+        }
+
+        if ($gambarLama) {
+            Storage::disk('public')->delete($gambarLama);
+        }
 
         ActivityLog::catat(
             'ubah_produk',
-            "Mengubah produk {$produk->nama_produk}" . ($perubahan ? ' (' . implode('; ', $perubahan) . ')' : ' (tanpa perubahan data)')
+            "Mengubah produk {$produk->nama_produk}".($perubahan ? ' ('.implode('; ', $perubahan).')' : ' (tanpa perubahan data)')
         );
 
         return redirect()->route('backend.produk.index')->with('success', 'Data berhasil diperbaharui');
@@ -144,6 +189,10 @@ class ProdukController extends Controller
         }
 
         $produk->delete();
+
+        if ($produk->image_path) {
+            Storage::disk('public')->delete($produk->image_path);
+        }
 
         ActivityLog::catat('hapus_produk', "Menghapus produk {$produk->nama_produk} (kode {$produk->kode})");
 
