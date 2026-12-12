@@ -31,33 +31,34 @@
         <div class="brand">
             <img src="{{ asset('images/gegares-logo.svg') }}" alt="Gegares">
         </div>
-        <a href="{{ route('backend.beranda') }}" class="{{ request()->routeIs('backend.beranda') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i> Beranda</a>
-
-        <div class="grup">Data Master</div>
-        <a href="{{ route('backend.kategori.index') }}" class="{{ request()->routeIs('backend.kategori.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
-        <a href="{{ route('backend.supplier.index') }}" class="{{ request()->routeIs('backend.supplier.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
-        <a href="{{ route('backend.produk.index') }}" class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Produk &amp; Stok</a>
-        <a href="{{ route('backend.stok.index') }}" class="{{ request()->routeIs('backend.stok.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Manajemen Stok</a>
-
-        <div class="grup">Transaksi</div>
-        <a href="{{ route('backend.transaksi.index') }}" class="{{ request()->routeIs('backend.transaksi.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Transaksi</a>
-        <a href="{{ route('backend.riwayatwa') }}" class="{{ request()->routeIs('backend.riwayatwa') ? 'active' : '' }}"><i class="bi bi-whatsapp"></i> Riwayat Invoice WA</a>
-
-        <div class="grup">Laporan</div>
-        <a href="{{ route('backend.laporan.penjualan') }}" class="{{ request()->routeIs('backend.laporan.penjualan*') ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i> Laporan Penjualan</a>
-        <a href="{{ route('backend.laporan.stok') }}" class="{{ request()->routeIs('backend.laporan.stok*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Laporan Stok</a>
-        <a href="{{ route('backend.laporan.labarugi') }}" class="{{ request()->routeIs('backend.laporan.labarugi') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Laba Rugi</a>
-        <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
-
-        @if ($isSuper && \Illuminate\Support\Facades\Route::has('backend.pengguna.index'))
+        @if ($isSuper)
             <div class="grup">Super Admin</div>
             <a href="{{ route('backend.pengguna.index') }}" class="{{ request()->routeIs('backend.pengguna.*') ? 'active' : '' }}"><i class="bi bi-people"></i> Kelola Pengguna</a>
-        @endif
+            <a href="{{ route('backend.activitylog') }}" class="{{ request()->routeIs('backend.activitylog') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Activity Log</a>
+            <a href="{{ route('backend.backup') }}" class="{{ request()->routeIs('backend.backup') ? 'active' : '' }}"><i class="bi bi-download"></i> Backup Data</a>
+        @else
+            <a href="{{ route('backend.beranda') }}" class="{{ request()->routeIs('backend.beranda') ? 'active' : '' }}"><i class="bi bi-speedometer2"></i> Beranda</a>
 
-        <div class="grup">Lainnya</div>
-        <a href="{{ route('backend.activitylog') }}" class="{{ request()->routeIs('backend.activitylog') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Activity Log</a>
-        <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Profile</a>
-        <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
+            <div class="grup">Data Master</div>
+            <a href="{{ route('backend.kategori.index') }}" class="{{ request()->routeIs('backend.kategori.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Kategori</a>
+            <a href="{{ route('backend.supplier.index') }}" class="{{ request()->routeIs('backend.supplier.*') ? 'active' : '' }}"><i class="bi bi-truck"></i> Supplier</a>
+            <a href="{{ route('backend.produk.index') }}" class="{{ request()->routeIs('backend.produk.*') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Produk &amp; Stok</a>
+            <a href="{{ route('backend.stok.index') }}" class="{{ request()->routeIs('backend.stok.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Manajemen Stok</a>
+
+            <div class="grup">Transaksi</div>
+            <a href="{{ route('backend.transaksi.index') }}" class="{{ request()->routeIs('backend.transaksi.*') ? 'active' : '' }}"><i class="bi bi-receipt"></i> Transaksi</a>
+            <a href="{{ route('backend.riwayatwa') }}" class="{{ request()->routeIs('backend.riwayatwa') ? 'active' : '' }}"><i class="bi bi-whatsapp"></i> Riwayat Invoice WA</a>
+
+            <div class="grup">Laporan</div>
+            <a href="{{ route('backend.laporan.penjualan') }}" class="{{ request()->routeIs('backend.laporan.penjualan*') ? 'active' : '' }}"><i class="bi bi-bar-chart-line"></i> Laporan Penjualan</a>
+            <a href="{{ route('backend.laporan.stok') }}" class="{{ request()->routeIs('backend.laporan.stok*') ? 'active' : '' }}"><i class="bi bi-boxes"></i> Laporan Stok</a>
+            <a href="{{ route('backend.laporan.labarugi') }}" class="{{ request()->routeIs('backend.laporan.labarugi') ? 'active' : '' }}"><i class="bi bi-cash-stack"></i> Laba Rugi</a>
+            <a href="{{ route('backend.laporan.form') }}" class="{{ request()->routeIs('backend.laporan.form') ? 'active' : '' }}"><i class="bi bi-printer"></i> Cetak Transaksi</a>
+
+            <div class="grup">Lainnya</div>
+            <a href="{{ route('backend.tentang') }}" class="{{ request()->routeIs('backend.tentang') ? 'active' : '' }}"><i class="bi bi-info-circle"></i> Profile</a>
+            <a href="{{ route('kasir.index') }}"><i class="bi bi-cash-coin"></i> Buka Kasir</a>
+        @endif
     </aside>
 
     <div class="flex-grow-1" style="min-width:0">
