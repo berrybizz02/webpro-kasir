@@ -46,6 +46,9 @@
                                  data-id="{{ $p->id }}" data-nama="{{ $p->nama_produk }}"
                                  data-harga="{{ $p->harga_jual }}" data-stok="{{ $p->stok }}">
                                 <div class="card-body p-2">
+                                    @if ($p->image_path)
+                                        <img src="{{ asset('storage/' . $p->image_path) }}" alt="Gambar {{ $p->nama_produk }}" class="w-100 rounded mb-2" style="height: 110px; object-fit: cover;">
+                                    @endif
                                     <div class="small text-muted">{{ $p->kategori->nama_kategori }}</div>
                                     <div class="fw-semibold">{{ $p->nama_produk }}</div>
                                     <div class="text-primary">Rp {{ number_format($p->harga_jual, 0, ',', '.') }}</div>
