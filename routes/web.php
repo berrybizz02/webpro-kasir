@@ -1,6 +1,7 @@
 <?php
-use App\Http\Controllers\UserController;
+
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BerandaController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KasirController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TransaksiController;
+use App\Http\Controllers\UserController;
 use App\Http\Middleware\AdminOnly;
 use App\Http\Middleware\SuperAdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +71,9 @@ Route::middleware(['auth', AdminOnly::class])->prefix('backend')->group(function
     Route::middleware(SuperAdminOnly::class)->group(function () {
         Route::resource('pengguna', UserController::class)->names('backend.pengguna');
         Route::get('activity-log', [ActivityLogController::class, 'index'])->name('backend.activitylog');
+        Route::get('backup', [BackupController::class, 'index'])->name('backend.backup');
+        Route::get('backup/download', [BackupController::class, 'download'])->name('backend.backup.download');
+        Route::post('backup/restore', [BackupController::class, 'restore'])->name('backend.backup.restore');
     });
 
     Route::resource('transaksi', TransaksiController::class)

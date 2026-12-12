@@ -6,12 +6,19 @@
         <div class="table-responsive">
             <table class="table table-striped table-bordered datatable">
                 <thead>
-                <tr><th>No</th><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Supplier</th><th>Harga Beli</th><th>Harga Jual</th><th>Stok</th><th>Aksi</th></tr>
+                <tr><th>No</th><th>Gambar</th><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Supplier</th><th>Harga Beli</th><th>Harga Jual</th><th>Stok</th><th>Aksi</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($index as $row)
                     <tr>
                         <td>{{ $loop->iteration }}</td>
+                        <td>
+                            @if ($row->image_path)
+                                <img src="{{ asset('storage/' . $row->image_path) }}" alt="Gambar {{ $row->nama_produk }}" width="56" height="56" class="rounded object-fit-cover">
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </td>
                         <td>{{ $row->kode }}</td>
                         <td>{{ $row->nama_produk }}</td>
                         <td>{{ $row->kategori->nama_kategori }}</td>

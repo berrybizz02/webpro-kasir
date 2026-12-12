@@ -31,6 +31,10 @@ class LoginController extends Controller
 
             ActivityLog::catat('login', Auth::user()->nama . ' (' . Auth::user()->email . ') berhasil login');
 
+            if (Auth::user()->isSuperAdmin()) {
+                return redirect()->route('backend.pengguna.index');
+            }
+
             return Auth::user()->isAdmin()
                 ? redirect()->intended(route('backend.beranda'))
                 : redirect()->route('kasir.index');

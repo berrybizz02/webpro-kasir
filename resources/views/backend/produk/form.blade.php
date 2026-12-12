@@ -12,13 +12,23 @@
     };
 @endphp
 <div class="card border-0 shadow-sm">
-    <form action="{{ $item ? route('backend.produk.update', $item->id) : route('backend.produk.store') }}" method="post">
+    <form action="{{ $item ? route('backend.produk.update', $item->id) : route('backend.produk.store') }}" method="post" enctype="multipart/form-data">
         @if ($item) @method('put') @endif
         @csrf
         <div class="card-body">
             <h5 class="card-title">{{ $judul }}</h5>
             <div class="row">
                 @php $field('kode', 'Kode Produk'); $field('nama_produk', 'Nama Produk'); @endphp
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="image">Gambar Produk</label>
+                    <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.webp" class="form-control @error('image') is-invalid @enderror">
+                    <div class="form-text">Format JPG, PNG, atau WEBP, maksimal 2 MB.</div>
+                    @error('image') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    @if ($item && $item->image_path)
+                        <img src="{{ asset('storage/' . $item->image_path) }}" alt="Gambar {{ $item->nama_produk }}" class="img-thumbnail mt-2" style="max-width: 180px; max-height: 180px; object-fit: cover;">
+                    @endif
+                </div>
 
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Kategori</label>
